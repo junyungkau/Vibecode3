@@ -37,7 +37,7 @@ export default async function handler(req, res) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': `Bearer ${apiKey}` },
         body: JSON.stringify({ prompt, width, height }),
-        signal: AbortSignal.timeout(40000)
+        signal: AbortSignal.timeout(30000) // 번역 15초 + 그림 30초 안에 못 끝나면 무료 대체 서비스로
       });
       if (r.ok) {
         const data = await r.json();
