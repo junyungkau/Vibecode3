@@ -1,6 +1,6 @@
 // api/generate.js — 이미지 공방 서버리스 함수
-// 1) 한국어 설명을 영어 이미지 프롬프트로 바꾸고 (gpt-oss-20b)
-// 2) FLUX.1-dev로 그림을 그립니다. 둘 다 NVIDIA NIM 무료 API.
+// 1) 한국어 설명을 영어 이미지 프롬프트로 바꾸고 (Nemotron 3.5)
+// 2) FLUX.2 [klein] 4B로 그림을 그립니다. 둘 다 NVIDIA NIM 무료 API.
 // Vercel 환경변수 NVIDIA_API_KEY 필요. 없거나 실패하면 Pollinations(무료, 키 불필요)로 대신 그립니다.
 
 const STYLES = {
@@ -33,10 +33,10 @@ export default async function handler(req, res) {
 
   if (apiKey) {
     try {
-      const r = await fetch('https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-dev', {
+      const r = await fetch('https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.2-klein-4b', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-        body: JSON.stringify({ prompt, mode: 'base', cfg_scale: 3.5, width, height, seed, steps: 20 }),
+        body: JSON.stringify({ prompt, width, height }),
         signal: AbortSignal.timeout(40000)
       });
       if (r.ok) {
@@ -64,9 +64,10 @@ async function toEnglish(korean, apiKey) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
     body: JSON.stringify({
-      model: 'openai/gpt-oss-20b',
+      model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+      chat_template_kwargs: { enable_thinking: false },
       messages: [
-        { role: 'system', content: 'Reasoning: low\n\nRewrite the user\'s Korean description as one short English prompt for an image generation model (max 40 words). Describe only what should be seen: subject, setting, colors, mood. Never ask for text, letters or logos in the image. Output only the prompt.' },
+        { role: 'system', content: 'Rewrite the user\'s Korean description as one short English prompt for an image generation model (max 40 words). Describe only what should be seen: subject, setting, colors, mood. Never ask for text, letters or logos in the image. Output only the prompt.' },
         { role: 'user', content: korean }
       ],
       temperature: 0.4,
